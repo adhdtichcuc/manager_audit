@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Management Style Audit</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; color: #333; line-height: 1.6; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2 { color: #003366; text-align: center; margin-bottom: 5px; }
+        .subtitle { text-align: center; font-weight: bold; color: #d4a017; margin-bottom: 25px; }
+        h3 { color: #00509e; border-bottom: 2px solid #e0e0e0; padding-bottom: 5px; margin-top: 30px; }
+        .intro { background-color: #e9f5ff; padding: 15px; border-left: 4px solid #00509e; border-radius: 4px; font-style: italic; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; }
+        .form-group input[type="text"], .form-group input[type="number"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .question { margin-bottom: 25px; background: #fafafa; padding: 20px; border-radius: 5px; border: 1px solid #eee; }
+        .question p { font-weight: bold; margin-top: 0; margin-bottom: 15px; color: #003366; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-label { display: flex; align-items: flex-start; font-size: 14.5px; cursor: pointer; padding: 10px; border: 1px solid #e0e0e0; border-radius: 5px; background: #fff; transition: background 0.2s; }
+        .option-label:hover { background: #f4f8ff; }
+        .option-label input { margin-top: 4px; margin-right: 10px; }
+        .btn-submit { display: block; width: 100%; background: #00509e; color: #fff; border: none; padding: 15px; font-size: 18px; font-weight: bold; border-radius: 5px; cursor: pointer; transition: background 0.3s; margin-top: 30px; }
+        .btn-submit:hover { background: #003366; }
+        #result-box { display: none; margin-top: 30px; padding: 20px; border-radius: 5px; border: 1px solid #ccc; }
+        .loading { display: none; text-align: center; margin-top: 20px; font-weight: bold; color: #00509e; }
+        .conclusion { background: #ffe6e6; padding: 15px; border-left: 4px solid #cc0000; margin-top: 20px; font-weight: bold; color: #cc0000; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>KHẢO SÁT THỰC TRẠNG QUẢN TRỊ KINH DOANH</h1>
+    <div class="subtitle">(SALES MANAGEMENT STYLE AUDIT)</div>
+    <div class="intro">
+        Dành cho đối tượng: Chủ doanh nghiệp, Giám đốc sàn, Giám đốc kinh doanh (CCO).<br>
+        Mục tiêu của bài khảo sát này là "bắt mạch" hệ thống vận hành và văn hóa quản trị của doanh nghiệp, giúp anh/chị nhìn ra những điểm nghẽn tâm lý đang âm thầm làm rò rỉ ngân sách Marketing và gây hao hụt nhân sự.
+    </div>
+
+    <form id="auditForm">
+        <h3>THÔNG TIN DOANH NGHIỆP</h3>
+        <div class="form-group">
+            <label>Họ và Tên Anh/Chị *</label>
+            <input type="text" id="name" required placeholder="Nhập họ tên...">
+        </div>
+        <div class="form-group">
+            <label>Chức vụ *</label>
+            <input type="text" id="role" required placeholder="Ví dụ: Giám đốc Kinh doanh">
+        </div>
+        <div class="form-group">
+            <label>Tên Công ty / Sàn giao dịch *</label>
+            <input type="text" id="company" required placeholder="Nhập tên doanh nghiệp...">
+        </div>
+        <div class="form-group">
+            <label>Quy mô đội ngũ Sale (Số lượng nhân sự) *</label>
+            <input type="number" id="size" required placeholder="Ví dụ: 50">
+        </div>
+
+        <div id="questions-container" style="margin-top: 30px;">
+            <!-- Questions will be injected here via JS -->
+        </div>
+
+        <button type="submit" class="btn-submit">XEM BÁO CÁO SỨC KHỎE DOANH NGHIỆP</button>
+        <div class="loading" id="loadingMessage">Hệ thống đang phân tích dữ liệu, vui lòng đợi...</div>
+    </form>
+
+    <div id="result-box"></div>
+</div>
+
+<script>
+    // ⚠️ QUAN TRỌNG: THAY THẾ LINK GOOGLE SCRIPT WEB APP CỦA BẠN VÀO ĐÂY
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby5ouNuNP0Ut62rj5IgwoeuLBxIaWJSH3ce3ACu2jrRryevlm8XygufYc5fPGZHJEgKVw/exec";
+
+    const questionsData = [
+        { id: "q1", text: "Cách thức công ty tạo động lực thúc đẩy doanh số cho đội ngũ sale hiện tại là gì?", options: [
+            { v: 1, t: "Chủ yếu dựa vào chính sách hoa hồng cao khi chốt deal và các phần thưởng lớn cuối năm/cuối dự án (Vinh danh, thưởng xe, thưởng chuyến du lịch)." },
+            { v: 2, t: "Có thưởng nóng bằng tiền mặt hoặc quà tặng ngay trong ngày/trong tuần khi sale chốt được cọc." },
+            { v: 3, t: "Thiết lập hệ thống phần thưởng nhỏ cho từng chặng hành vi (Ví dụ: Thưởng khi hoàn thành đủ số cuộc gọi follow-up, dẫn khách đi xem nhà...)." }
+        ]},
+        { id: "q2", text: "Tần suất và hình thức các buổi họp 'lên dây cót tinh thần' (Hô hào khẩu hiệu, đặt mục tiêu lớn) diễn ra như thế nào?", options: [
+            { v: 1, t: "Diễn ra liên tục (Hàng ngày/Hàng tuần). Chủ yếu là sếp chia sẻ mục tiêu cá nhân, tạo áp lực bằng các tấm gương thu nhập cao." },
+            { v: 2, t: "Chỉ diễn ra vào các dịp Kick-off dự án mới hoặc tổng kết tháng." },
+            { v: 3, t: "Ít khi hô hào khẩu hiệu, tập trung vào việc ngồi lại tháo gỡ khó khăn chi tiết cho từng case khách hàng." }
+        ]},
+        { id: "q3", text: "Cách thức công ty thiết lập mục tiêu doanh số cá nhân cho nhân viên sale hàng tháng?", options: [
+            { v: 1, t: "Áp chỉ tiêu từ trên xuống dựa trên kỳ vọng của sàn, đi kèm chế tài phạt hoặc cắt lead nếu không đạt." },
+            { v: 2, t: "Cho sale tự đăng ký chỉ tiêu dựa trên năng lực cá nhân nhưng thiếu lộ trình giám sát hàng tuần." },
+            { v: 3, t: "Bẻ nhỏ mục tiêu tháng thành các 'Micro-tasks' (nhiệm vụ vi mô) theo ngày/tuần kèm lộ trình hành động cụ thể." }
+        ]},
+        { id: "q4", text: "Khi một sale bị khách hàng 'lật kèo' hủy cọc phút chót, công ty thường làm gì để vực dậy họ?", options: [
+            { v: 1, t: "Động viên chung chung kiểu 'Lao ra đường tìm khách khác bù vào' hoặc nhắc nhở sale rút kinh nghiệm." },
+            { v: 2, t: "Để nhân viên tự quản lý cảm xúc, tự vượt qua vì coi đó là 'bản lĩnh của nghề sale'." },
+            { v: 3, t: "Có quy trình hỗ trợ tâm lý ngay lập tức (Xả nén cảm xúc, tái cấu trúc tư duy) để ngăn sale rơi vào trạng thái đóng băng tâm lý." }
+        ]},
+        { id: "q5", text: "Cơ chế vinh danh và công nhận nhân sự của công ty đang tập trung vào đâu?", options: [
+            { v: 1, t: "Chỉ tập trung vinh danh duy nhất 1-2 'Super Sales' đứng đầu bảng doanh số của tháng/quý." },
+            { v: 2, t: "Vinh danh theo nhóm/phòng ban đạt chỉ tiêu." },
+            { v: 3, t: "Ghi nhận và khen thưởng công khai cả những nỗ lực hành vi xuất sắc (Nhân viên chăm sóc data cũ tốt nhất, chuyên cần nhất...)." }
+        ]},
+        { id: "q6", text: "Nội dung chương trình đào tạo nội bộ cho sale mới hiện tại bao gồm những gì?", options: [
+            { v: 1, t: "90% là thông tin dự án, quy hoạch hạ tầng, chính sách... Nhân viên phải tự học cách tìm kiếm và quản lý khách hàng." },
+            { v: 2, t: "Có đào tạo thêm về kỹ năng giao tiếp và xử lý từ chối chung chung." },
+            { v: 3, t: "Có quy trình chi tiết từng bước (Step-by-step), checklist công việc mỗi ngày, và đào tạo về cách quản trị năng lượng/tâm lý." }
+        ]},
+        { id: "q7", text: "Khi một dự án mới ra hàng, công ty cung cấp tài liệu cho sale dưới dạng nào?", options: [
+            { v: 1, t: "Gửi toàn bộ file tài liệu (Layout, pháp lý, chính sách) lên nhóm chung, sale tự tải về, tự nghiên cứu." },
+            { v: 2, t: "Tổ chức một buổi training tập trung dài vài tiếng để giải thích toàn bộ tài liệu." },
+            { v: 3, t: "Tài liệu được bẻ nhỏ thành các gói thông tin dễ tiêu hóa (Infographic, video ngắn), có công cụ bộ lọc tra cứu nhanh." }
+        ]},
+        { id: "q8", text: "Cách công ty hướng dẫn hoặc quản lý việc sale lên kế hoạch làm việc ngày/tuần?", options: [
+            { v: 1, t: "Mặc kệ sale tự lo thời gian biểu, công ty chỉ quan tâm cuối tuần/cuối tháng có hợp đồng về hay không." },
+            { v: 2, t: "Yêu cầu sale viết báo cáo kế hoạch bằng văn bản nhưng quản lý ít khi kiểm tra hoặc định hướng lại." },
+            { v: 3, t: "Cung cấp khung thời gian mẫu (Time-blocking) và bộ công cụ theo dõi nhiệm vụ trực quan trực tiếp tại văn phòng." }
+        ]},
+        { id: "q9", text: "Khi quy trình thủ tục hành chính thay đổi phức tạp, công ty hỗ trợ sale thế nào?", options: [
+            { v: 1, t: "Yêu cầu sale phải tự đi tìm hiểu, tự chịu trách nhiệm nếu làm sai dẫn đến mất cọc của khách." },
+            { v: 2, t: "Gửi một thông báo bằng văn bản hướng dẫn dài vài trang lên nhóm nội bộ." },
+            { v: 3, t: "Có nhân sự chuyên trách hỗ trợ thủ tục, hoặc áp dụng cơ chế ghép cặp (Body Doubling) để hướng dẫn trực tiếp." }
+        ]},
+        { id: "q10", text: "Cách thức công ty chuyển giao kịch bản telesale/tư vấn khách hàng cho nhân viên?", options: [
+            { v: 1, t: "Đưa một kịch bản mẫu dài bắt sale học thuộc lòng và gọi theo." },
+            { v: 2, t: "Không có kịch bản, để sale tự nói theo bản năng và kinh nghiệm cá nhân." },
+            { v: 3, t: "Kịch bản được thiết kế dưới dạng sơ đồ tư duy trực quan, bẻ nhỏ theo từng tình huống tâm lý khách hàng." }
+        ]},
+        { id: "q11", text: "Cách quản lý trực tiếp phản hồi khi một nhân viên sale bị sụt giảm chỉ số kinh doanh hoặc không đạt KPI?", options: [
+            { v: 1, t: "Nhắc nhở gay gắt trước tập thể hoặc trong cuộc họp tuần, nhấn mạnh vào hậu quả phạt tiền, hạ cấp." },
+            { v: 2, t: "Gặp riêng để nhắc nhở và yêu cầu cam kết tăng thời gian gọi điện/gặp khách." },
+            { v: 3, t: "Gặp riêng phân tích điểm nghẽn tâm lý, cùng thiết lập lại các mục tiêu nhỏ hơn để lấy lại nhịp làm việc." }
+        ]},
+        { id: "q12", text: "Hệ thống ghi nhận lịch sử làm việc với khách hàng của doanh nghiệp đang được vận hành ra sao?", options: [
+            { v: 1, t: "Không có hệ thống tập trung. Sale tự quản lý, sếp chỉ kiểm tra kết quả cuối cùng." },
+            { v: 2, t: "Có phần mềm CRM nhưng sale lười nhập, dữ liệu trống hoặc chỉ nhập đối phó." },
+            { v: 3, t: "Hệ thống ghi nhận tự động (báo cáo cuộc gọi, lưu lịch sử), giao diện tối giản, chỉ cần bấm 1 nút." }
+        ]},
+        { id: "q13", text: "Cách xử lý của công ty đối với nhóm 'Top sales cá biệt' (Bán tốt nhưng hay vi phạm hành chính)?", options: [
+            { v: 1, t: "Nhắm mắt bỏ qua vì họ đang mang lại dòng tiền lớn nhất cho sàn, chấp nhận phá vỡ kỷ luật chung." },
+            { v: 2, t: "Áp dụng chế tài phạt nặng như nhân viên thường, khiến họ bất mãn và có xu hướng nghỉ việc." },
+            { v: 3, t: "Xây dựng cơ chế quản trị đặc thù (Giao việc theo sản lượng, cử trợ lý hành chính bù đắp điểm yếu)." }
+        ]},
+        { id: "q14", text: "Cách thức công ty kiểm tra và đo lường các chỉ số hoạt động hàng ngày của sale?", options: [
+            { v: 1, t: "Giám sát vi mô (Micromanagement) liên tục, soi xét từng giờ khiến nhân viên cảm thấy căng thẳng." },
+            { v: 2, t: "Chỉ kiểm tra vào cuối tuần, nếu thiếu chỉ số thì khiển trách." },
+            { v: 3, t: "Đo lường với mục đích hỗ trợ, biến các chỉ số thành một trò chơi thi đua (Gamification)." }
+        ]},
+        { id: "q15", text: "Khi sale báo cáo 'Data đợt này rác quá, gọi toàn bị chửi', quản lý phản ứng thế nào?", options: [
+            { v: 1, t: "Trách sale kỹ năng kém, lười biếng, không biết cách khơi gợi nhu cầu." },
+            { v: 2, t: "Yêu cầu Marketing đổi tệp data khác nhưng vẫn giữ nguyên áp lực chỉ tiêu cuộc gọi." },
+            { v: 3, t: "Quản lý ngồi lại nghe chung, phân tích trạng thái tâm lý của tệp data đó để tinh chỉnh kịch bản tiếp cận." }
+        ]},
+        { id: "q16", text: "Khi thị trường trầm lắng hoặc chiến dịch Ads bị lỗi không ra khách, văn hóa chung của sàn sẽ dịch chuyển theo hướng nào?", options: [
+            { v: 1, t: "Không khí căng thẳng, sếp siết giờ giấc, sale đổ lỗi cho thị trường và 'đình công ngầm'." },
+            { v: 2, t: "Sếp tiếp tục tổ chức các buổi truyền động lực, hô hào 'vượt bão' sáo rỗng nhưng không đổi cách làm." },
+            { v: 3, t: "Giảm áp lực doanh số ngắn hạn, chuyển trọng tâm sang đào tạo nâng cấp kỹ năng và giải tỏa tâm lý." }
+        ]},
+        { id: "q17", text: "Cách công ty nhận diện và xử lý khi một nhân sự sale giỏi có dấu hiệu kiệt sức (Burnout)?", options: [
+            { v: 1, t: "Mặc kệ tự sinh tự diệt, khi nào hoàn toàn không ra số trong 2 tháng thì tiến hành 'thay máu'." },
+            { v: 2, t: "Ép số mạnh hơn, tăng tần suất kiểm tra vì nghĩ họ đang lười biếng." },
+            { v: 3, t: "Chủ động cho nhân sự nghỉ ngắn hạn (Energy break) hoặc tư vấn 1-1 phục hồi năng lượng." }
+        ]},
+        { id: "q18", text: "Mức độ 'An toàn tâm lý' tại văn phòng được đánh giá như thế nào?", options: [
+            { v: 1, t: "Sale rất sợ sếp, có xu hướng giấu lỗi, giấu việc bị mất khách vì sợ bị mắng chửi, hạ uy tín." },
+            { v: 2, t: "Sale chỉ báo cáo những điều tốt, những ca khó hoặc thất bại thường âm thầm tự xử lý." },
+            { v: 3, t: "Sale thoải mái chia sẻ sai lầm, ca khó trong nhóm để sếp và đồng nghiệp cùng hiến kế." }
+        ]},
+        { id: "q19", text: "Tỷ lệ nhân sự sale mới rời bỏ công ty sau khi tiêu hết ngân sách Ads mà không ra deal?", options: [
+            { v: 1, t: "Rất cao (Trên 50%). Công ty liên tục phải tuyển dụng vòng lặp mới để bù đắp." },
+            { v: 2, t: "Trung bình (Từ 20% - 50%)." },
+            { v: 3, t: "Thấp (Dưới 20%) nhờ công ty có lộ trình 'đỡ đầu tâm lý' và hỗ trợ ngân sách giai đoạn đầu." }
+        ]},
+        { id: "q20", text: "Môi trường không gian làm việc vật lý tại văn phòng hiện tại của công ty đang ở tình trạng nào?", options: [
+            { v: 1, t: "Ồn ào, lộn xộn, khiến sale liên tục bị xao nhãng bởi tiếng ồn xung quanh khi đang điện thoại." },
+            { v: 2, t: "Có ngăn vách bàn làm việc thông thường nhưng vẫn dễ bị ảnh hưởng âm thanh." },
+            { v: 3, t: "Có khu vực tĩnh lặng biệt lập (Quiet zones) để telesale siêu tập trung và khu vực giải tỏa áp lực." }
+        ]}
+    ];
+
+    const container = document.getElementById("questions-container");
+    
+    questionsData.forEach((q, index) => {
+        const questionDiv = document.createElement("div");
+        questionDiv.className = "question";
+        
+        let optionsHTML = "";
+        q.options.forEach(opt => {
+            optionsHTML += `
+                <label class="option-label">
+                    <input type="radio" name="${q.id}" value="${opt.v}" required>
+                    <span>${opt.t}</span>
+                </label>
+            `;
+        });
+
+        questionDiv.innerHTML = `
+            <p>Câu ${index + 1}: ${q.text}</p>
+            <div class="options">
+                ${optionsHTML}
+            </div>
+        `;
+        container.appendChild(questionDiv);
+    });
+
+    document.getElementById('auditForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        document.getElementById('loadingMessage').style.display = 'block';
+        document.querySelector('.btn-submit').style.display = 'none';
+
+        let totalScore = 0;
+
+        for(let i=1; i<=20; i++) {
+            totalScore += parseInt(document.querySelector(`input[name="q${i}"]:checked`).value);
+        }
+
+        // Phân loại mức độ
+        let category = "";
+        let color = "";
+        let statusText = "";
+        let recommendation = "";
+
+        if (totalScore < 30) { 
+            category = "🚨 MỨC 1: BÁO ĐỘNG ĐỎ (Dưới 30 điểm)"; 
+            color = "#cc0000"; 
+            statusText = "Hệ Vận Hành Nhiễm Độc & Khủng Hoảng Bào Mòn Nhân Sự. Tỷ lệ rụng nhân sự mới > 60%, Data Marketing bị biến thành 'nghĩa địa'.";
+            recommendation = "CẤP CỨU HỆ THỐNG KHẨN CẤP. Đập đi xây lại toàn bộ quy trình tương tác và mô hình động lực.";
+        }
+        else if (totalScore <= 39) { 
+            category = "⚠️ MỨC 2: BÁO ĐỘNG VÀNG (30 - 39 điểm)"; 
+            color = "#d4a017"; 
+            statusText = "Quản Trị Bản Năng & Rò Rỉ Hiệu Suất Diện Rộng. Dòng tiền trồi sụt cực đoan, CRM là 'ngôi nhà hoang' đầy dữ liệu chết.";
+            recommendation = "CẦN CAN THIỆP HỆ THỐNG NGAY LẬP TỨC để chặn đứng đà rò rỉ lead.";
+        }
+        else if (totalScore <= 49) { 
+            category = "🎯 MỨC 3: VÙNG NGUY CƠ (40 - 49 điểm)"; 
+            color = "#ff8c00"; 
+            statusText = "Bẫy Thu Nhập Trung Bình & Điểm Nghẽn Tăng Trưởng. Sale kẹt ở ngưỡng thu nhập trung bình, tỷ lệ chốt khách ở lần chạm thứ 5 trở đi cực thấp.";
+            recommendation = "CẦN TỐI ƯU HÓA CẤP CAO. Cần áp dụng Kỹ thuật tâm lý học thần kinh chuyên sâu (IRT).";
+        }
+        else { 
+            category = "🟢 MỨC 4: VÙNG XANH (Từ 50 điểm trở lên)"; 
+            color = "#228b22"; 
+            statusText = "Hệ Thống Neuro-Inclusive Chủ Động & Bền Vững. Đội ngũ tự vận hành ổn định, văn hóa an toàn tâm lý cao.";
+            recommendation = "Duy trì và bảo dưỡng định kỳ.";
+        }
+
+        let conclusionHTML = "";
+        if (totalScore <= 49) {
+            conclusionHTML = `
+                <div class="conclusion">
+                    KẾT LUẬN CHIẾN LƯỢC CỦA CHUYÊN GIA:<br>
+                    Nếu điểm số doanh nghiệp của bạn ở mức 49 TRỞ XUỐNG, điều đó có nghĩa là: Mỗi ngày trôi qua, doanh nghiệp của bạn đang tự động đánh rơi từ vài chục đến hàng trăm triệu đồng tiền Marketing và chi phí cơ hội vì những điểm nghẽn tâm lý ẩn của nhân viên.<br><br>
+                    Đừng tiếp tục đổ lỗi cho thị trường hay thái độ của nhân viên. Đã đến lúc nâng cấp hệ điều hành quản trị của bạn với gói giải pháp Neuro-Sales Accelerator (60 ngày đồng hành toàn diện) để vá mọi lỗ hổng tài chính ngay lập tức.
+                </div>
+            `;
+        }
+
+        const payload = {
+            name: document.getElementById('name').value,
+            role: document.getElementById('role').value,
+            company: document.getElementById('company').value,
+            size: document.getElementById('size').value,
+            totalScore: totalScore,
+            category: category
+        };
+
+        // Gửi dữ liệu lên Google Sheets với mode no-cors
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify(payload),
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+        })
+        .then(() => {
+            document.getElementById('auditForm').style.display = 'none';
+            const resultBox = document.getElementById('result-box');
+            resultBox.style.display = 'block';
+            resultBox.style.backgroundColor = "#fafafa";
+            resultBox.style.borderTop = `5px solid ${color}`;
+            resultBox.innerHTML = `
+                <h2 style="color: ${color}">${category}</h2>
+                <h1 style="font-size: 48px; color: ${color}; margin: 10px 0;">${totalScore}/60</h1>
+                <p><strong>Thực trạng:</strong> ${statusText}</p>
+                <p><strong>Khuyến nghị:</strong> ${recommendation}</p>
+                ${conclusionHTML}
+            `;
+        })
+        .catch(error => {
+            alert("Có lỗi xảy ra trong quá trình gửi dữ liệu. Hãy kiểm tra lại kết nối mạng.");
+            document.getElementById('loadingMessage').style.display = 'none';
+            document.querySelector('.btn-submit').style.display = 'block';
+        });
+    });
+</script>
+
+</body>
+</html>
